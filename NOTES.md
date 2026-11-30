@@ -359,3 +359,13 @@ Usage endpoint after the live calls:
 - Total recorded cost: ₹12.3663
 
 The production `/v1/chat` endpoint returned successful answers from both Gemini primary and Groq fallback. `/v1/usage` reflected the recorded production usage.
+
+### D10 ingestion worker recovery — 30 Nov 2026
+
+- Submitted ingestion job: `952d13aa7cf74977a79a047811a8ac11`
+- Items submitted: 20
+- Final database status: 20 done
+- Failed items: 0
+- Worker restarted and startup recovery re-enqueued interrupted items.
+- Worker logs confirmed recovered items completed successfully.
+- Note: This verifies restart/recovery; a deliberate Ctrl+C kill test was not separately confirmed.
