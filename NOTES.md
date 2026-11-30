@@ -244,6 +244,7 @@ Checked on 2026-11-26:
 - Final dataset report confirms 35 PDFs, 4,466 pages, and 500.99 MB; 4,162 pages have extractable text.
 
 ## D07 - PDF Parser Comparison
+<!-- parsers:start -->
 
 Compared PyMuPDF and pypdf on the 10 largest downloaded PDF files.
 Page counts matched for all 10 files.
@@ -294,6 +295,8 @@ Evaluated four versioned classification prompts against the 20-question labeled 
 - All four prompts scored 20/20 on the fresh evaluation run.
 - The test set contains only 20 questions; these results are not a guarantee of general accuracy.
 - Keep the four prompt versions for comparison; select the production version based on further evaluation.
+
+<!-- prompts:start -->
 
 ## D09 - Structured Document Metadata Extraction
 
