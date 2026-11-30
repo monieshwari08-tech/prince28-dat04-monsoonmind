@@ -6,14 +6,14 @@ Generated from the PostgreSQL database.
 
 - Documents currently stored: 41
 - Parsed pages currently stored: 1797
-- Ingestion jobs recorded: 3
-- Items requested across jobs: 31
-- Items processed: 31
-- Done: 31
+- Ingestion jobs recorded: 4
+- Items requested across jobs: 51
+- Items processed: 51
+- Done: 51
 - Failed: 0
 - Queued: 0
 - Running: 0
-- Pages reported by ingestion items: 2376
+- Pages reported by ingestion items: 4173
 - Parse failures recorded: 0
 
 ## Notes
