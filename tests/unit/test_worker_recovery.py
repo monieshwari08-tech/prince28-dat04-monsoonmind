@@ -33,13 +33,9 @@ def test_startup_requeues_open_items():
         asyncio.run(startup(ctx))
 
     assert redis.enqueue_job.await_count == 2
-    redis.enqueue_job.assert_any_await(
-        "process_ingest_item",
-        10,
-        _job_id="ingest-item-10",
-    )
-    redis.enqueue_job.assert_any_await(
-        "process_ingest_item",
-        11,
-        _job_id="ingest-item-11",
-    )
+
+    calls = redis.enqueue_job.await_args_list
+    for item_id in (10, 11):
+        matching = [call for call in calls if call.args == ("process_ingest_item", item_id)]
+        assert len(matching) == 1
+        assert matching[0].kwargs["_job_id"].startswith(f"ingest-item-{item_id}-recovery-")

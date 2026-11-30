@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     worker_in_api: bool = False
     ingest_concurrency: int = 2
     ingest_rpm: float = 12.0
-    ingest_job_timeout: int = 60
+    ingest_job_timeout: int = 300
     ingest_max_tries: int = 3
 
     @field_validator("database_url")

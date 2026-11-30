@@ -1,5 +1,7 @@
 """ARQ worker entry point for MonsoonMind ingestion."""
 
+import uuid
+
 from arq.connections import RedisSettings
 
 from monsoonmind.config import get_settings
@@ -29,7 +31,7 @@ async def startup(ctx: dict) -> None:
             await ctx["redis"].enqueue_job(
                 "process_ingest_item",
                 item_id,
-                _job_id=f"ingest-item-{item_id}",
+                _job_id=f"ingest-item-{item_id}-recovery-{uuid.uuid4().hex}",
             )
     finally:
         await engine.dispose()

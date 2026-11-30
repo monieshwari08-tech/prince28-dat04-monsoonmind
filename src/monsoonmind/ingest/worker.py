@@ -1,6 +1,7 @@
 """ARQ worker for reliable document ingestion."""
 
 import hashlib
+import logging
 from pathlib import Path
 
 from arq.connections import RedisSettings
@@ -11,6 +12,8 @@ from monsoonmind.db.models import Document, IngestItem, Page, ParseFailure
 from monsoonmind.db.session import make_engine, make_sessionmaker
 from monsoonmind.ingest.fetch import Manifest, Source, fetch_all
 from monsoonmind.ingest.parse import detect_suffix, parse_pages
+
+logger = logging.getLogger(__name__)
 
 
 def external_id(url: str) -> str:
@@ -37,7 +40,7 @@ async def process_ingest_item(ctx: dict, item_id: int) -> dict:
 
         try:
             path = Path(row.get("path", ""))
-
+            logger.info("Item %s: starting file check", item_id)
             # On a live worker, the local corpus file may not exist.
             if not path.is_file():
                 if not row.get("url") or not row.get("licence"):
@@ -71,9 +74,10 @@ async def process_ingest_item(ctx: dict, item_id: int) -> dict:
             if not path.is_file():
                 raise FileNotFoundError(str(path))
 
+            logger.info("Item %s: parsing %s", item_id, path)
             pages = parse_pages(path)
             total_chars = sum(len(page["text"]) for page in pages)
-
+            logger.info("Item %s: parsed %s pages, %s chars", item_id, len(pages), total_chars)
             if total_chars < 50:
                 reason = "no_text_layer" if detect_suffix(path) == ".pdf" else "empty"
                 detail = f"Extracted only {total_chars} characters"
@@ -109,6 +113,7 @@ async def process_ingest_item(ctx: dict, item_id: int) -> dict:
             digest = row.get("sha256") or hashlib.sha256(path.read_bytes()).hexdigest()
 
             # Save document and all pages atomically.
+            logger.info("Item %s: starting database save (%s pages)", item_id, len(pages))
             async with session_factory() as session, session.begin():
                 document = await session.scalar(
                     select(Document).where(Document.external_id == doc_id)
