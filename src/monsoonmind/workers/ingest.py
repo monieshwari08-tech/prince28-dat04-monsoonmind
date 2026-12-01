@@ -7,6 +7,7 @@ from arq.connections import RedisSettings
 from monsoonmind.config import get_settings
 from monsoonmind.db.ingest_jobs import IngestJobRepository
 from monsoonmind.db.session import make_engine, make_sessionmaker
+from monsoonmind.ingest.embed import build_embedder
 from monsoonmind.ingest.worker import (
     process_ingest_item as run_ingest_item,
 )
@@ -20,6 +21,9 @@ async def process_ingest_item(ctx: dict, item_id: int) -> dict:
 async def startup(ctx: dict) -> None:
     """Requeue unfinished items when the worker starts."""
     settings = get_settings()
+    ctx["embedder"] = build_embedder(settings)
+    if ctx["embedder"] is None:
+        raise RuntimeError("Embedding model is not configured")
     engine = make_engine(settings)
     session_factory = make_sessionmaker(engine)
 

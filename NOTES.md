@@ -403,3 +403,28 @@ Answer-key question: What was Tamil Nadu's northeast monsoon rainfall departure 
 - I chose structure because it preserved the answer with its table heading and source context.
 - Target chunk size: 400 tokens. Oversized structure chunks need review.
 - One thing that went wrong: the original stats script sampled randomly and ignored spot-check options. I added deterministic spot-check support and verified 111 tests passed.
+
+## D12 · M5 Embedding retrieval evaluation
+
+- Evaluation set: `eval/retrieval_set.jsonl` (10 questions).
+- Local model: `BAAI/bge-small-en-v1.5`, 384 dimensions.
+- Cached vectors: 2,319 / 2,319 chunks.
+- Hit@5: 0.900 (90%).
+- MRR: 0.637.
+- 9 of 10 questions retrieved an expected document in the top 5.
+- Q6 asks for an exact village-level forecast at a future time. It is intentionally unanswerable from historical reports and returned no expected document.
+- Gemini `gemini-embedding-001` cache is incomplete (993 vectors) because the API quota/rate limit was reached. No billing upgrade was made.
+- A second model/dimension comparison is still pending; do not treat this single-model score as the final model-selection comparison.
+
+### D12 · M5 Model comparison and decision
+
+| Model | Dimensions | Cached chunks | Hit@5 | MRR | Vector storage |
+|---|---:|---:|---:|---:|---:|
+| BAAI/bge-small-en-v1.5 | 384 | 2,319/2,319 | 0.900 | 0.637 | 3.5 MB |
+| BAAI/bge-small-en-v1.5 | 256 | 2,319/2,319 | 0.900 | 0.708 | 2.4 MB |
+
+- Chosen model: `local:BAAI/bge-small-en-v1.5`, 256 dimensions.
+- Reason: same hit@5, higher MRR, and smaller vector storage.
+- Q6 exact village-level future forecast is intentionally unanswerable from historical reports; it returned no expected document.
+- Gemini `gemini-embedding-001` remained partially cached (993 vectors) due API quota/rate limits. Local BGE was used for the completed comparison.
+- Evaluation set: `eval/retrieval_set.jsonl`; comparison script: `scripts/compare_embeddings.py`.
