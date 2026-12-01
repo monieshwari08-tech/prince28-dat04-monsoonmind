@@ -1,0 +1,10 @@
+{"q": "What was Tamil Nadu's northeast monsoon rainfall departure from normal in 2023?", "expect": [{"doc": "Northeast Monsoon 2023"}]}
+{"q": "Which cyclones crossed the Tamil Nadu coast in the last 10 years?", "expect": [{"doc": "Annual Cyclone Report 2017"}, {"doc": "Annual Cyclone Report 2021"}, {"doc": "Annual Cyclone Report 2024"}]}
+{"q": "What does IMD mean by 'normal', 'excess' and 'deficient' rainfall?", "expect": [{"doc": "IMD Rainfall Category Definitions"}]}
+{"q": "I plan samba transplanting advice for Thanjavur. How did late-October rainfall behave in the last 10 NE monsoons, and what does this week's forecast say?", "expect": [{"doc": "Northeast Monsoon 2018"}, {"doc": "Northeast Monsoon 2019"}, {"doc": "Northeast Monsoon 2020"}, {"doc": "Northeast Monsoon 2021"}, {"doc": "Northeast Monsoon 2022"}, {"doc": "Northeast Monsoon 2023"}, {"doc": "Northeast Monsoon 2024"}]}
+{"q": "Compare the 2015 and 2023 northeast monsoons for Chennai.", "expect": [{"doc": "Northeast Monsoon 2023"}, {"doc": "Northeast Monsoon 2015"}]}
+{"q": "Will it rain in my village tomorrow at 4 pm exactly?", "expect": []}
+{"q": "How much rainfall did Thanjavur receive during the 2022 northeast monsoon?", "expect": [{"doc": "Northeast Monsoon 2022"}]}
+{"q": "Was Tamil Nadu's northeast monsoon rainfall excess, normal or deficient in 2021?", "expect": [{"doc": "Northeast Monsoon 2021"}]}
+{"q": "How did northeast monsoon rainfall in October and November differ in Thanjavur during the last 5 years?", "expect": [{"doc": "Northeast Monsoon 2021"}, {"doc": "Northeast Monsoon 2022"}, {"doc": "Northeast Monsoon 2023"}, {"doc": "Northeast Monsoon 2024"}, {"doc": "Northeast Monsoon 2025"}]}
+{"q": "Which cyclones affected Tamil Nadu during the northeast monsoon season, and how did they impact rainfall?", "expect": [{"doc": "Annual Cyclone Report 2017"}, {"doc": "Annual Cyclone Report 2021"}, {"doc": "Annual Cyclone Report 2024"}, {"doc": "Northeast Monsoon 2021"}, {"doc": "Northeast Monsoon 2022"}, {"doc": "Northeast Monsoon 2023"}, {"doc": "Northeast Monsoon 2024"}]}

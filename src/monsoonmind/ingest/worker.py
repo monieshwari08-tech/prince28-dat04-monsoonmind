@@ -15,6 +15,7 @@ from monsoonmind.db.llm_calls import make_recorder
 from monsoonmind.db.models import Chunk, Document, IngestItem, Page, ParseFailure
 from monsoonmind.db.session import make_engine, make_sessionmaker
 from monsoonmind.ingest.chunk import chunk_pages
+from monsoonmind.ingest.embed import EmbeddingError, TokenPace, embed_chunks
 from monsoonmind.ingest.fetch import RETRYABLE, Manifest, Source, fetch_all
 from monsoonmind.ingest.parse import detect_suffix, parse_pages
 from monsoonmind.llm.doc_meta import DocMeta
@@ -279,9 +280,25 @@ async def process_ingest_item(ctx: dict, item_id: int) -> dict:
                     )
 
                 item = await session.get(IngestItem, item_id)
+                item.pages = len(pages)
+
+            embedder = ctx.get("embedder")
+            if embedder is not None:
+                async with session_factory() as session:
+                    embedded = await embed_chunks(
+                        session,
+                        embedder,
+                        settings.chunk_strategy,
+                        batch=settings.embed_batch,
+                        pace=TokenPace(settings.embed_tpm),
+                        document_id=document_id,
+                    )
+                logger.info("Item %s embedded %s chunks", item_id, embedded["embedded"])
+
+            async with session_factory() as session, session.begin():
+                item = await session.get(IngestItem, item_id)
                 item.status = "done"
                 item.error = ""
-                item.pages = len(pages)
 
             logger.info(
                 "Item %s completed: %s pages, %s chunks",
@@ -299,7 +316,9 @@ async def process_ingest_item(ctx: dict, item_id: int) -> dict:
 
         except Exception as exc:
             attempts = 0
-            permanent = isinstance(exc, (PermanentIngestError, ValueError))
+            permanent = isinstance(exc, (PermanentIngestError, ValueError)) or (
+                isinstance(exc, EmbeddingError) and exc.status in {400, 401, 403, 404}
+            )
 
             async with session_factory() as session, session.begin():
                 item = await session.get(IngestItem, item_id)

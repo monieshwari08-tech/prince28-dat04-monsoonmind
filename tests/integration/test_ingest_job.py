@@ -6,9 +6,10 @@ from sqlalchemy import select
 
 from monsoonmind.config import Settings
 from monsoonmind.db.ingest_jobs import IngestJobRepository
-from monsoonmind.db.models import Chunk, Document, IngestItem
+from monsoonmind.db.models import Chunk, Document, EmbeddingCache, IngestItem
 from monsoonmind.db.session import make_engine, make_sessionmaker
 from monsoonmind.ingest import worker
+from monsoonmind.ingest.embed import FakeEmbedder
 
 PAGES = [
     {
@@ -80,11 +81,19 @@ async def test_ingest_item_is_idempotent(database_url, monkeypatch, tmp_path):
         record = make_record(tmp_path)
         item_id = await create_item(factory, record)
 
-        first = await worker.process_ingest_item({}, item_id)
-        second = await worker.process_ingest_item({}, item_id)
+        embedder = FakeEmbedder(model=f"test-{uuid.uuid4().hex[:12]}", dims=64)
+        ctx = {"embedder": embedder}
+        first = await worker.process_ingest_item(ctx, item_id)
+        second = await worker.process_ingest_item(ctx, item_id)
+        calls_after_first = embedder.calls
+
+        repeated_item_id = await create_item(factory, record)
+        repeated = await worker.process_ingest_item(ctx, repeated_item_id)
 
         assert first["status"] == "done"
         assert second["status"] == "done"
+        assert repeated["status"] == "done"
+        assert embedder.calls == calls_after_first
 
         async with factory() as session:
             documents = list(
@@ -99,9 +108,18 @@ async def test_ingest_item_is_idempotent(database_url, monkeypatch, tmp_path):
                     await session.scalars(select(Chunk).where(Chunk.document_id == documents[0].id))
                 ).all()
             )
+            vectors = list(
+                (
+                    await session.scalars(
+                        select(EmbeddingCache).where(EmbeddingCache.model == embedder.model)
+                    )
+                ).all()
+            )
 
         assert len(documents) == 1
         assert len(chunks) > 0
+        assert len(vectors) == len({chunk.sha256 for chunk in chunks if chunk.kind != "parent"})
+        assert embedder.calls > 0
         assert (await get_item(factory, item_id))[1] == 1
     finally:
         await engine.dispose()
