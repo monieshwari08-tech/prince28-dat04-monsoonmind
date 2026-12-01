@@ -372,3 +372,34 @@ The production `/v1/chat` endpoint returned successful answers from both Gemini 
 - Worker restarted and startup recovery re-enqueued interrupted items.
 - Worker logs confirmed recovered items completed successfully.
 - Note: This verifies restart/recovery; a deliberate Ctrl+C kill test was not separately confirmed.
+
+
+## Chunk strategy comparison
+
+<!-- chunks:start -->
+| Strategy | Documents | Chunks | Avg tokens | Total tokens |
+|---|---:|---:|---:|---:|
+| structure | 20 | 3010 | 403.8 | 1215549 |
+| fixed | 20 | 1933 | 396.0 | 765500 |
+<!-- chunks:end -->
+
+### D11 · Spot-check evidence
+
+- Reproducible command: `uv run python scripts/chunk_stats.py --spot 10 --seed 11`.
+- Checked 10 structure chunks and 10 fixed chunks (20 total), across the 20 parsed documents.
+- Structure samples included cyclone-report tables and narrative sections; 5 of 10 displayed `(no section)`.
+- Fixed samples displayed section paths in all 10 checks.
+- Structure samples included oversized chunks (532, 768, 875 and 1172 tokens); these need review.
+- These are deterministic samples, not a claim that every chunk has a section path or is within the target size.
+
+### D11 · My decision
+
+Answer-key question: What was Tamil Nadu's northeast monsoon rainfall departure from normal in 2023?
+
+- Source: Northeast Monsoon 2023, Table 3, page 56.
+- Answer: TN, Puducherry & Karaikal — 458.9 mm actual, 442.8 mm normal, +4% PDN (normal).
+- Structure: chunk 55, page 56 — heading and seasonal rainfall table are together.
+- Fixed: context is split into smaller chunks; structure keeps the table and source context together.
+- I chose structure because it preserved the answer with its table heading and source context.
+- Target chunk size: 400 tokens. Oversized structure chunks need review.
+- One thing that went wrong: the original stats script sampled randomly and ignored spot-check options. I added deterministic spot-check support and verified 111 tests passed.
