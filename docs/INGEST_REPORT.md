@@ -14,6 +14,8 @@ Generated from the PostgreSQL database.
 - Queued: 0
 - Running: 0
 - Pages reported by ingestion items: 4173
+- Chunk tokens (active strategy, excluding parents): 642360
+- Estimated elapsed time across recorded jobs: 2974.5 minutes
 - Parse failures recorded: 0
 
 ## Notes

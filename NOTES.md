@@ -404,6 +404,45 @@ Answer-key question: What was Tamil Nadu's northeast monsoon rainfall departure 
 - Target chunk size: 400 tokens. Oversized structure chunks need review.
 - One thing that went wrong: the original stats script sampled randomly and ignored spot-check options. I added deterministic spot-check support and verified 111 tests passed.
 
+### D11 · Histogram and itemized deterministic samples
+
+Reproducible run: `uv run python scripts/chunk_stats.py --spot 10 --seed 11`
+
+Token histogram (parent chunks excluded by the script's sampling query; histogram covers each strategy's stored chunks):
+
+| Strategy | 0–49 | 50–199 | 200–400 | >400 | Median |
+|---|---:|---:|---:|---:|---:|
+| structure | 77 | 549 | 1556 | 828 | 360 |
+| fixed | 0 | 10 | 1923 | 0 | 398 |
+
+Deterministic samples (seed 11; document, page, section, tokens):
+
+**Structure**
+1. Annual Cyclone Report 2003, p.41 — no section — 532 tokens
+2. Annual Cyclone Report 1998, p.25 — no section — 768 tokens
+3. Annual Cyclone Report 2003, p.40 — `WE) S|` — 328 tokens
+4. Annual Cyclone Report 1999, p.59 — no section — 282 tokens
+5. Annual Cyclone Report 2021, p.22 — `(5 N-40 N, 65-100 E).` — 875 tokens
+6. Annual Cyclone Report 2021, p.6 — RSMC Tropical Cyclones chapter — 470 tokens
+7. Annual Cyclone Report 1999, p.72 — no section — 740 tokens
+8. Annual Cyclone Report 1998, p.54 — observed/predicted tracks heading — 91 tokens
+9. Annual Cyclone Report 2021, p.11 — no section — 1172 tokens
+10. Northeast Monsoon 2021, p.41 — no section — 257 tokens
+
+**Fixed**
+1. Annual Cyclone Report 2021, p.101 — satellite/radar imagery section — 384 tokens
+2. IMD Annual Report 2016, p.114 — annual report heading — 398 tokens
+3. Annual Cyclone Report 2021, p.311 — satellite/radar imagery section — 399 tokens
+4. IMD Annual Report 2016, p.106 — annual report heading — 398 tokens
+5. Annual Cyclone Report 1999, p.4 — RSMC Tropical Cyclones heading — 397 tokens
+6. IMD Annual Report 2016, p.22 — annual report heading — 397 tokens
+7. Annual Cyclone Report 2021, p.129 — satellite/radar imagery section — 399 tokens
+8. Annual Cyclone Report 2021, p.100 — satellite/radar imagery section — 399 tokens
+9. Annual Cyclone Report 2021, p.210 — satellite/radar imagery section — 397 tokens
+10. IMD Annual Report 2016, p.104 — annual report heading — 399 tokens
+
+Interpretation: structure chunking preserves some table/context relationships but produces oversized chunks and weak headings in these samples. Fixed chunks stay below 400 tokens but may split source context. These are deterministic samples, not a corpus-wide quality guarantee.
+
 ## D12 · M5 Embedding retrieval evaluation
 
 - Evaluation set: `eval/retrieval_set.jsonl` (10 questions).
@@ -414,7 +453,7 @@ Answer-key question: What was Tamil Nadu's northeast monsoon rainfall departure 
 - 9 of 10 questions retrieved an expected document in the top 5.
 - Q6 asks for an exact village-level forecast at a future time. It is intentionally unanswerable from historical reports and returned no expected document.
 - Gemini `gemini-embedding-001` cache is incomplete (993 vectors) because the API quota/rate limit was reached. No billing upgrade was made.
-- A second model/dimension comparison is still pending; do not treat this single-model score as the final model-selection comparison.
+- Final comparison completed using cached vectors for 2,319/2,319 chunks per model. BGE-small 256 dimensions outperformed BGE-base 768 dimensions on this 10-question evaluation.
 
 ### D12 · M5 Model comparison and decision
 
@@ -422,9 +461,11 @@ Answer-key question: What was Tamil Nadu's northeast monsoon rainfall departure 
 |---|---:|---:|---:|---:|---:|
 | BAAI/bge-small-en-v1.5 | 384 | 2,319/2,319 | 0.900 | 0.637 | 3.5 MB |
 | BAAI/bge-small-en-v1.5 | 256 | 2,319/2,319 | 0.900 | 0.708 | 2.4 MB |
+| BAAI/bge-base-en-v1.5 | 768 | 2,319/2,319 | 0.700 | 0.575 | 7.1 MB |
 
 - Chosen model: `local:BAAI/bge-small-en-v1.5`, 256 dimensions.
-- Reason: same hit@5, higher MRR, and smaller vector storage.
+- Reason: BGE-small 256 achieved hit@5 0.900 and MRR 0.708; BGE-base 768 achieved hit@5 0.700 and MRR 0.575. The smaller model also uses less vector storage.
 - Q6 exact village-level future forecast is intentionally unanswerable from historical reports; it returned no expected document.
 - Gemini `gemini-embedding-001` remained partially cached (993 vectors) due API quota/rate limits. Local BGE was used for the completed comparison.
 - Evaluation set: `eval/retrieval_set.jsonl`; comparison script: `scripts/compare_embeddings.py`.
+- Comparison command: `uv run python scripts/compare_embeddings.py local:BAAI/bge-small-en-v1.5@256 local:BAAI/bge-base-en-v1.5@768 --show`.
