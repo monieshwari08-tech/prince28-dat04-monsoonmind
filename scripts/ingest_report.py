@@ -75,6 +75,30 @@ async def main() -> None:
 
         failure_count = await conn.scalar(text("SELECT COUNT(*) FROM parse_failures"))
 
+        token_count = await conn.scalar(
+            text("""
+                SELECT COALESCE(SUM(tokens), 0)
+                FROM chunks
+                WHERE strategy = :strategy AND kind != 'parent'
+            """),
+            {"strategy": get_settings().chunk_strategy},
+        )
+
+        elapsed_seconds = await conn.scalar(
+            text("""
+                SELECT COALESCE(SUM(job_seconds), 0)
+                FROM (
+                    SELECT EXTRACT(
+                        EPOCH FROM (MAX(i.updated_at) - MIN(j.created_at))
+                    ) AS job_seconds
+                    FROM ingest_items i
+                    JOIN ingest_jobs j ON j.id = i.job_id
+                    WHERE i.status = 'done'
+                    GROUP BY j.id, j.created_at
+                ) AS job_durations
+            """)
+        )
+
     await engine.dispose()
 
     report = f"""# D10 - Ingestion as Background Jobs
@@ -93,6 +117,8 @@ Generated from the PostgreSQL database.
 - Queued: {item_stats["queued"]}
 - Running: {item_stats["running"]}
 - Pages reported by ingestion items: {item_stats["item_pages"]}
+- Chunk tokens (active strategy, excluding parents): {token_count}
+- Estimated elapsed time across recorded jobs: {elapsed_seconds / 60:.1f} minutes
 - Parse failures recorded: {failure_count}
 
 ## Notes
